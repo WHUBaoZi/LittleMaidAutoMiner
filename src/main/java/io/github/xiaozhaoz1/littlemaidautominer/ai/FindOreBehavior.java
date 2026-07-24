@@ -8,7 +8,6 @@ import com.google.common.collect.ImmutableMap;
 import io.github.xiaozhaoz1.littlemaidautominer.config.AutoMinerConfig;
 import io.github.xiaozhaoz1.littlemaidautominer.util.MiningTool;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
 import net.minecraft.world.entity.ai.behavior.BlockPosTracker;
@@ -18,6 +17,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.Tags;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 /**
  * Finds an ore and a separate, reachable block where the maid can stand.
  *
@@ -26,10 +29,7 @@ import net.neoforged.neoforge.common.Tags;
  * adjacent stand position.</p>
  */
 public final class FindOreBehavior extends MaidCheckRateTask {
-    private static final Direction[] STAND_DIRECTIONS = {
-            Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST,
-            Direction.UP, Direction.DOWN
-    };
+    private static final List<BlockPos> STAND_OFFSETS = createStandOffsets();
 
     public FindOreBehavior() {
         super(ImmutableMap.of(
@@ -47,7 +47,7 @@ public final class FindOreBehavior extends MaidCheckRateTask {
 
         int radius = horizontalSearchRange(maid);
         int verticalRange = AutoMinerConfig.VERTICAL_SEARCH_RANGE.get();
-        BlockPos center = maid.hasRestriction() ? maid.getRestrictCenter() : maid.blockPosition();
+        BlockPos center = usesHomeRestriction(maid) ? maid.getRestrictCenter() : maid.blockPosition();
         MaidPathFindingBFS reachable = new MaidPathFindingBFS(
                 maid.getNavigation().getNodeEvaluator(), level, maid, center,
                 radius, verticalRange + 2);
@@ -126,12 +126,12 @@ public final class FindOreBehavior extends MaidCheckRateTask {
         BlockState state = level.getBlockState(orePos);
         if (!state.is(Tags.Blocks.ORES)
                 || !MiningTool.canHarvest(maid.getMainHandItem(), state)
-                || !maid.isWithinRestriction(orePos)) {
+                || !homeRestrictionAllows(maid, orePos)) {
             return null;
         }
 
-        for (Direction direction : STAND_DIRECTIONS) {
-            BlockPos standPos = orePos.relative(direction);
+        for (BlockPos offset : STAND_OFFSETS) {
+            BlockPos standPos = orePos.offset(offset);
             if (canStandAt(level, maid, standPos)
                     && ownerAllowsWorkAt(maid, standPos)
                     && reachable.canPathReach(standPos)) {
@@ -153,16 +153,43 @@ public final class FindOreBehavior extends MaidCheckRateTask {
         if (maid.isHomeModeEnable()) {
             return true;
         }
-        return maid.getOwner() != null
-                && standPos.closerToCenterThan(maid.getOwner().position(), 8);
+        var owner = maid.getOwner();
+        return owner != null
+                ? standPos.closerToCenterThan(owner.position(), 8)
+                : standPos.closerToCenterThan(maid.position(), 8);
     }
 
     private static int horizontalSearchRange(EntityMaid maid) {
         int configured = AutoMinerConfig.SEARCH_RADIUS.get();
-        if (maid.hasRestriction()) {
+        if (usesHomeRestriction(maid)) {
             return Math.max(1, Math.min(configured, (int) maid.getRestrictRadius()));
         }
         return configured;
+    }
+
+    private static boolean usesHomeRestriction(EntityMaid maid) {
+        return maid.isHomeModeEnable() && maid.hasRestriction();
+    }
+
+    private static boolean homeRestrictionAllows(EntityMaid maid, BlockPos pos) {
+        return !usesHomeRestriction(maid) || maid.isWithinRestriction(pos);
+    }
+
+    private static List<BlockPos> createStandOffsets() {
+        List<BlockPos> offsets = new ArrayList<>();
+        for (int y = -2; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    int distanceSqr = x * x + y * y + z * z;
+                    if (distanceSqr > 0 && distanceSqr <= 4) {
+                        offsets.add(new BlockPos(x, y, z));
+                    }
+                }
+            }
+        }
+        offsets.sort(Comparator.comparingInt(pos ->
+                Math.abs(pos.getX()) + Math.abs(pos.getY()) + Math.abs(pos.getZ())));
+        return List.copyOf(offsets);
     }
 
     private record SearchResult(BlockPos orePos, BlockPos standPos) {

@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.behavior.BlockPosTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -150,6 +151,83 @@ public final class AutoMinerGameTests {
             int rawIron = countItem(maid, Items.RAW_IRON);
             if (rawIron < 1) {
                 helper.fail("Expected raw iron after stale-target recovery, found " + rawIron);
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "game_test", timeoutTicks = 260)
+    public static void ignoresSavedHomeWhenHomeModeIsDisabled(GameTestHelper helper) {
+        var task = TaskManager.findTask(AutoMiningTask.UID).orElse(null);
+        if (task == null) {
+            helper.fail("Auto-mining task was not registered with Touhou Little Maid");
+            return;
+        }
+
+        BlockPos coalOre = new BlockPos(9, 2, 7);
+        helper.setBlock(coalOre, Blocks.COAL_ORE);
+
+        var owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos absoluteOwnerPos = helper.absolutePos(MAID_POS);
+        owner.setPos(absoluteOwnerPos.getX() + 0.5, absoluteOwnerPos.getY(),
+                absoluteOwnerPos.getZ() + 0.5);
+
+        EntityMaid maid = helper.spawn(InitEntities.MAID.get(), MAID_POS);
+        maid.tame(owner);
+        maid.setItemSlot(EquipmentSlot.MAINHAND, Items.STONE_PICKAXE.getDefaultInstance());
+        maid.setSchedule(MaidSchedule.ALL);
+        // Reproduce a maid that used Home mode earlier. The saved restriction
+        // is far from the maid, but Home mode itself is now disabled.
+        maid.restrictTo(helper.absolutePos(new BlockPos(1, 2, 1)), 2);
+        maid.setHomeModeEnable(false);
+        maid.setTask(task);
+
+        helper.runAfterDelay(200, () -> {
+            if (!helper.getBlockState(coalOre).isAir()) {
+                helper.fail("The maid used its saved Home position while Home mode was disabled"
+                        + "; maid=" + maid.blockPosition()
+                        + ", owner=" + owner.blockPosition()
+                        + ", resolvedOwner=" + maid.getOwner()
+                        + ", homeMode=" + maid.isHomeModeEnable()
+                        + ", savedHome=" + maid.getRestrictCenter());
+                return;
+            }
+            int coal = countItem(maid, Items.COAL);
+            if (coal < 1) {
+                helper.fail("Expected coal in the maid backpack, found " + coal);
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "game_test", timeoutTicks = 260)
+    public static void minesSuspendedOreFromDiagonalStandPosition(GameTestHelper helper) {
+        var task = TaskManager.findTask(AutoMiningTask.UID).orElse(null);
+        if (task == null) {
+            helper.fail("Auto-mining task was not registered with Touhou Little Maid");
+            return;
+        }
+
+        BlockPos suspendedCoal = new BlockPos(9, 3, 7);
+        helper.setBlock(new BlockPos(9, 2, 7), Blocks.AIR);
+        helper.setBlock(suspendedCoal, Blocks.COAL_ORE);
+
+        EntityMaid maid = helper.spawn(InitEntities.MAID.get(), MAID_POS);
+        maid.setItemSlot(EquipmentSlot.MAINHAND, Items.STONE_PICKAXE.getDefaultInstance());
+        maid.setSchedule(MaidSchedule.ALL);
+        maid.getSchedulePos().setHomeModeEnable(maid, maid.blockPosition());
+        maid.setHomeModeEnable(true);
+        maid.setTask(task);
+
+        helper.runAfterDelay(200, () -> {
+            if (!helper.getBlockState(suspendedCoal).isAir()) {
+                helper.fail("The maid ignored suspended ore that was reachable from a diagonal lower position");
+                return;
+            }
+            if (countItem(maid, Items.COAL) < 1) {
+                helper.fail("Expected suspended coal in the maid backpack");
                 return;
             }
             helper.succeed();

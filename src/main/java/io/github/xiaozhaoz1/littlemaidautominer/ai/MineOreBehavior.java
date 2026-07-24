@@ -56,7 +56,7 @@ public final class MineOreBehavior extends Behavior<EntityMaid> {
         BlockState state = level.getBlockState(pos);
         if (!state.is(Tags.Blocks.ORES)
                 || !MiningTool.canHarvest(maid.getMainHandItem(), state)
-                || !maid.isWithinRestriction(pos)) {
+                || !workAreaAllows(maid, pos)) {
             // The target can disappear before this behavior starts (player or
             // another maid mined it), or the tool/range can change. Leaving the
             // memory populated permanently blocks FindOreBehavior.
@@ -130,7 +130,7 @@ public final class MineOreBehavior extends Behavior<EntityMaid> {
         if (state.isAir()
                 || state.getBlock() != veinBlock
                 || !state.is(Tags.Blocks.ORES)
-                || !maid.isWithinRestriction(pos)
+                || !workAreaAllows(maid, pos)
                 || !MiningTool.canHarvest(tool, state)
                 || !maid.canDestroyBlock(pos)) {
             return false;
@@ -160,7 +160,7 @@ public final class MineOreBehavior extends Behavior<EntityMaid> {
             BlockState state = level.getBlockState(current);
             if (state.getBlock() != targetBlock
                     || !state.is(Tags.Blocks.ORES)
-                    || !maid.isWithinRestriction(current)) {
+                    || !workAreaAllows(maid, current)) {
                 continue;
             }
             result.add(current.immutable());
@@ -173,6 +173,16 @@ public final class MineOreBehavior extends Behavior<EntityMaid> {
             }
         }
         return result;
+    }
+
+    private static boolean workAreaAllows(EntityMaid maid, BlockPos pos) {
+        if (maid.isHomeModeEnable()) {
+            return !maid.hasRestriction() || maid.isWithinRestriction(pos);
+        }
+        var owner = maid.getOwner();
+        return owner != null
+                ? pos.closerToCenterThan(owner.position(), 8)
+                : pos.closerToCenterThan(maid.position(), 8);
     }
 
     private static void clearTarget(EntityMaid maid) {
