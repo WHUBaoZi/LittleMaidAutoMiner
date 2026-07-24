@@ -30,8 +30,6 @@ import java.util.List;
  * adjacent stand position.</p>
  */
 public final class FindOreBehavior extends MaidCheckRateTask {
-    private static final List<BlockPos> STAND_OFFSETS = createStandOffsets();
-
     public FindOreBehavior() {
         super(ImmutableMap.of(
                 MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT,
@@ -48,13 +46,16 @@ public final class FindOreBehavior extends MaidCheckRateTask {
 
         int radius = horizontalSearchRange(maid);
         int verticalRange = AutoMinerConfig.VERTICAL_SEARCH_RANGE.get();
+        double miningReach = AutoMinerConfig.MINING_REACH.get();
+        List<BlockPos> standOffsets = createStandOffsets(miningReach);
         BlockPos center = usesHomeRestriction(maid) ? maid.getRestrictCenter() : maid.blockPosition();
         MaidPathFindingBFS reachable = new MaidPathFindingBFS(
                 maid.getNavigation().getNodeEvaluator(), level, maid, center,
                 radius, verticalRange + 2);
 
         try {
-            SearchResult result = findNearestReachableOre(level, maid, reachable, center, radius, verticalRange);
+            SearchResult result = findNearestReachableOre(
+                    level, maid, reachable, center, radius, verticalRange, standOffsets);
             if (result == null) {
                 return;
             }
@@ -74,7 +75,8 @@ public final class FindOreBehavior extends MaidCheckRateTask {
     private static SearchResult findNearestReachableOre(ServerLevel level, EntityMaid maid,
                                                          MaidPathFindingBFS reachable,
                                                          BlockPos center, int radius,
-                                                         int verticalRange) {
+                                                         int verticalRange,
+                                                         List<BlockPos> standOffsets) {
         BlockPos.MutableBlockPos orePos = new BlockPos.MutableBlockPos();
 
         // Horizontal shells keep the first valid result close to the search center.
@@ -83,13 +85,15 @@ public final class FindOreBehavior extends MaidCheckRateTask {
                 int y = alternatingOffset(yStep);
                 for (int x = -distance; x <= distance; x++) {
                     SearchResult result = checkOreAt(level, maid, reachable,
-                            orePos.set(center.getX() + x, center.getY() + y, center.getZ() - distance));
+                            orePos.set(center.getX() + x, center.getY() + y, center.getZ() - distance),
+                            standOffsets);
                     if (result != null) {
                         return result;
                     }
                     if (distance != 0) {
                         result = checkOreAt(level, maid, reachable,
-                                orePos.set(center.getX() + x, center.getY() + y, center.getZ() + distance));
+                                orePos.set(center.getX() + x, center.getY() + y, center.getZ() + distance),
+                                standOffsets);
                         if (result != null) {
                             return result;
                         }
@@ -97,13 +101,15 @@ public final class FindOreBehavior extends MaidCheckRateTask {
                 }
                 for (int z = -distance + 1; z < distance; z++) {
                     SearchResult result = checkOreAt(level, maid, reachable,
-                            orePos.set(center.getX() - distance, center.getY() + y, center.getZ() + z));
+                            orePos.set(center.getX() - distance, center.getY() + y, center.getZ() + z),
+                            standOffsets);
                     if (result != null) {
                         return result;
                     }
                     if (distance != 0) {
                         result = checkOreAt(level, maid, reachable,
-                                orePos.set(center.getX() + distance, center.getY() + y, center.getZ() + z));
+                                orePos.set(center.getX() + distance, center.getY() + y, center.getZ() + z),
+                                standOffsets);
                         if (result != null) {
                             return result;
                         }
@@ -123,7 +129,8 @@ public final class FindOreBehavior extends MaidCheckRateTask {
     }
 
     private static SearchResult checkOreAt(ServerLevel level, EntityMaid maid,
-                                            MaidPathFindingBFS reachable, BlockPos orePos) {
+                                            MaidPathFindingBFS reachable, BlockPos orePos,
+                                            List<BlockPos> standOffsets) {
         BlockState state = level.getBlockState(orePos);
         if (!state.is(Tags.Blocks.ORES)
                 || !MiningTool.canHarvest(maid.getMainHandItem(), state)
@@ -131,7 +138,7 @@ public final class FindOreBehavior extends MaidCheckRateTask {
             return null;
         }
 
-        for (BlockPos offset : STAND_OFFSETS) {
+        for (BlockPos offset : standOffsets) {
             BlockPos standPos = orePos.offset(offset);
             if (canStandAt(level, maid, standPos)
                     && ownerAllowsWorkAt(maid, standPos)
@@ -182,20 +189,29 @@ public final class FindOreBehavior extends MaidCheckRateTask {
         return !usesHomeRestriction(maid) || maid.isWithinRestriction(pos);
     }
 
-    private static List<BlockPos> createStandOffsets() {
+    private static List<BlockPos> createStandOffsets(double miningReach) {
         List<BlockPos> offsets = new ArrayList<>();
-        for (int y = -2; y <= 1; y++) {
-            for (int x = -1; x <= 1; x++) {
-                for (int z = -1; z <= 1; z++) {
-                    int distanceSqr = x * x + y * y + z * z;
-                    if (distanceSqr > 0 && distanceSqr <= 4) {
+        int limit = (int) Math.ceil(miningReach);
+        double reachSqr = miningReach * miningReach;
+        for (int y = -limit; y <= limit; y++) {
+            for (int x = -limit; x <= limit; x++) {
+                for (int z = -limit; z <= limit; z++) {
+                    // The stand position represents the maid's feet while the
+                    // ore target is measured at the block center.
+                    double verticalDistance = 0.5 - y;
+                    double distanceSqr = x * x + verticalDistance * verticalDistance + z * z;
+                    if (distanceSqr <= reachSqr) {
                         offsets.add(new BlockPos(x, y, z));
                     }
                 }
             }
         }
-        offsets.sort(Comparator.comparingInt(pos ->
-                Math.abs(pos.getX()) + Math.abs(pos.getY()) + Math.abs(pos.getZ())));
+        offsets.sort(Comparator.comparingDouble(pos -> {
+            double verticalDistance = 0.5 - pos.getY();
+            return pos.getX() * pos.getX()
+                    + verticalDistance * verticalDistance
+                    + pos.getZ() * pos.getZ();
+        }));
         return List.copyOf(offsets);
     }
 

@@ -32,11 +32,6 @@ import java.util.Queue;
 import java.util.Set;
 
 public final class MineOreBehavior extends Behavior<EntityMaid> {
-    // BlockPosTracker points at the block center. A maid standing directly
-    // below an ore with two air blocks underneath is about 2.5 blocks from
-    // that center, so leave enough tolerance for navigation offsets.
-    private static final double CLOSE_ENOUGH_DISTANCE = 3.0;
-
     private List<BlockPos> vein = List.of();
     private int veinIndex;
     private long nextMineTick;
@@ -68,7 +63,8 @@ public final class MineOreBehavior extends Behavior<EntityMaid> {
         }
 
         Vec3 targetPosition = target.currentPosition();
-        if (maid.distanceToSqr(targetPosition) <= CLOSE_ENOUGH_DISTANCE * CLOSE_ENOUGH_DISTANCE) {
+        double miningReach = AutoMinerConfig.MINING_REACH.get();
+        if (maid.distanceToSqr(targetPosition) <= miningReach * miningReach) {
             // Reaching the mining sphere is sufficient. The first block is
             // mined immediately in start(), before TLM's movement cleanup can
             // discard the shared target memory.

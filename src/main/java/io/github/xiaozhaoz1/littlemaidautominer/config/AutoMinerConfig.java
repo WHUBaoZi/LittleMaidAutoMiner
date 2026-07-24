@@ -11,6 +11,7 @@ public final class AutoMinerConfig {
     public static final ModConfigSpec.IntValue DURABILITY_RESERVE;
     public static final ModConfigSpec.IntValue TICKS_PER_BLOCK;
     public static final ModConfigSpec.DoubleValue MOVEMENT_SPEED;
+    public static final ModConfigSpec.DoubleValue MINING_REACH;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -37,6 +38,9 @@ public final class AutoMinerConfig {
         MOVEMENT_SPEED = builder
                 .comment("Maid movement speed while approaching ore.")
                 .defineInRange("movementSpeed", 0.6, 0.1, 1.5);
+        MINING_REACH = builder
+                .comment("Spherical mining reach measured from the maid's feet to the ore block center.")
+                .defineInRange("miningReach", 4.0, 2.0, 6.0);
 
         builder.pop();
         SPEC = builder.build();

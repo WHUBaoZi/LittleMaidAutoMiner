@@ -283,6 +283,47 @@ public final class AutoMinerGameTests {
         });
     }
 
+    @GameTest(template = "game_test", timeoutTicks = 300)
+    public static void minesOreThreeBlocksAboveMaid(GameTestHelper helper) {
+        var task = TaskManager.findTask(AutoMiningTask.UID).orElse(null);
+        if (task == null) {
+            helper.fail("Auto-mining task was not registered with Touhou Little Maid");
+            return;
+        }
+
+        BlockPos highCoal = new BlockPos(9, 5, 7);
+        for (int x = 7; x <= 10; x++) {
+            helper.setBlock(new BlockPos(x, 1, 7), Blocks.STONE);
+            helper.setBlock(new BlockPos(x, 2, 7), Blocks.AIR);
+            helper.setBlock(new BlockPos(x, 3, 7), Blocks.AIR);
+            helper.setBlock(new BlockPos(x, 4, 7), Blocks.AIR);
+        }
+        helper.setBlock(highCoal, Blocks.COAL_ORE);
+
+        EntityMaid maid = helper.spawn(InitEntities.MAID.get(), MAID_POS);
+        maid.setItemSlot(EquipmentSlot.MAINHAND, Items.STONE_PICKAXE.getDefaultInstance());
+        maid.setSchedule(MaidSchedule.ALL);
+        maid.getSchedulePos().setHomeModeEnable(maid, maid.blockPosition());
+        maid.setHomeModeEnable(true);
+        maid.setTask(task);
+
+        helper.runAfterDelay(240, () -> {
+            if (!helper.getBlockState(highCoal).isAir()) {
+                helper.fail("The maid ignored ore three blocks above its feet"
+                        + "; maid=" + maid.blockPosition()
+                        + ", ore=" + helper.absolutePos(highCoal)
+                        + ", target=" + maid.getBrain().getMemory(InitEntities.TARGET_POS.get())
+                        + ", walk=" + maid.getBrain().getMemory(MemoryModuleType.WALK_TARGET));
+                return;
+            }
+            if (countItem(maid, Items.COAL) < 1) {
+                helper.fail("Expected three-block-high coal in the maid backpack");
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
     private static int countItem(EntityMaid maid, net.minecraft.world.item.Item item) {
         int count = 0;
         var inventory = maid.getAvailableInv(false);
