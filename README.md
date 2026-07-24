@@ -1,6 +1,6 @@
 # Little Maid Auto Miner
 
-一个面向 Minecraft 1.21.1 NeoForge 的精简 Touhou Little Maid 附属模组，只添加“自动挖矿”工作任务。
+Touhou Little Maid 附属模组，添加“自动挖矿”工作任务。
 
 ## 功能
 
@@ -12,12 +12,11 @@
 - 保留指定耐久，避免自动挖坏镐
 - 不依赖 Create、Cloth Config 或 LittleMaidMoreAction
 
-## 依赖
+## 版本
 
 - Minecraft 1.21.1
 - NeoForge 21.1+
 - Touhou Little Maid 1.5.3+
-- Java 21
 
 ## 使用
 
@@ -37,11 +36,3 @@
 ```
 
 构建产物位于 `build/libs/`。
-
-运行自动化集成测试：
-
-```bash
-./gradlew runGameTestServer
-```
-
-测试会验证近处铁矿、远处寻路与连锁采矿，以及旧目标失效后的自动恢复。
