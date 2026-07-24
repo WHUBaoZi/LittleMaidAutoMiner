@@ -32,7 +32,10 @@ import java.util.Queue;
 import java.util.Set;
 
 public final class MineOreBehavior extends Behavior<EntityMaid> {
-    private static final double CLOSE_ENOUGH_DISTANCE = 2.5;
+    // BlockPosTracker points at the block center. A maid standing directly
+    // below an ore with two air blocks underneath is about 2.5 blocks from
+    // that center, so leave enough tolerance for navigation offsets.
+    private static final double CLOSE_ENOUGH_DISTANCE = 3.0;
 
     private List<BlockPos> vein = List.of();
     private int veinIndex;
@@ -64,21 +67,20 @@ public final class MineOreBehavior extends Behavior<EntityMaid> {
             return false;
         }
 
-        Optional<WalkTarget> walkTarget = brain.getMemory(MemoryModuleType.WALK_TARGET);
-        // Even a nearby ore can still be just outside TLM's actual block-break
-        // reach. Never start mining while the movement behavior is taking the
-        // maid to the validated adjacent stand position.
-        if (walkTarget.isPresent()) {
-            return false;
+        Vec3 targetPosition = target.currentPosition();
+        if (maid.distanceToSqr(targetPosition) <= CLOSE_ENOUGH_DISTANCE * CLOSE_ENOUGH_DISTANCE) {
+            // Reaching the mining sphere is sufficient. The first block is
+            // mined immediately in start(), before TLM's movement cleanup can
+            // discard the shared target memory.
+            return true;
         }
 
-        Vec3 targetPosition = target.currentPosition();
-        if (maid.distanceToSqr(targetPosition) > CLOSE_ENOUGH_DISTANCE * CLOSE_ENOUGH_DISTANCE) {
+        Optional<WalkTarget> walkTarget = brain.getMemory(MemoryModuleType.WALK_TARGET);
+        if (walkTarget.isEmpty()) {
             // Navigation ended without bringing the maid into mining range.
             clearTarget(maid);
-            return false;
         }
-        return true;
+        return false;
     }
 
     @Override
@@ -91,6 +93,7 @@ public final class MineOreBehavior extends Behavior<EntityMaid> {
         this.vein = findVein(level, maid, start, veinBlock, AutoMinerConfig.MAX_VEIN_SIZE.get());
         this.veinIndex = 0;
         this.nextMineTick = gameTime;
+        mineNext(level, maid, gameTime);
     }
 
     @Override
@@ -106,6 +109,10 @@ public final class MineOreBehavior extends Behavior<EntityMaid> {
             return;
         }
 
+        mineNext(level, maid, gameTime);
+    }
+
+    private void mineNext(ServerLevel level, EntityMaid maid, long gameTime) {
         while (veinIndex < vein.size()) {
             BlockPos pos = vein.get(veinIndex++);
             if (mineOne(level, maid, pos)) {

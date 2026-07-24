@@ -8,6 +8,7 @@ import com.google.common.collect.ImmutableMap;
 import io.github.xiaozhaoz1.littlemaidautominer.config.AutoMinerConfig;
 import io.github.xiaozhaoz1.littlemaidautominer.util.MiningTool;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
 import net.minecraft.world.entity.ai.behavior.BlockPosTracker;
@@ -144,9 +145,15 @@ public final class FindOreBehavior extends MaidCheckRateTask {
     private static boolean canStandAt(ServerLevel level, EntityMaid maid, BlockPos pos) {
         BlockState feet = level.getBlockState(pos);
         BlockState head = level.getBlockState(pos.above());
+        BlockPos supportPos = pos.below();
+        BlockState support = level.getBlockState(supportPos);
         CollisionContext context = CollisionContext.of(maid);
         return feet.getCollisionShape(level, pos, context).isEmpty()
-                && head.getCollisionShape(level, pos.above(), context).isEmpty();
+                && head.getCollisionShape(level, pos.above(), context).isEmpty()
+                // Path probing can report a nearby floating air block as
+                // reachable. Require an actual walkable top surface so the
+                // maid chooses the grounded position below elevated ores.
+                && support.isFaceSturdy(level, supportPos, Direction.UP);
     }
 
     private static boolean ownerAllowsWorkAt(EntityMaid maid, BlockPos standPos) {

@@ -211,6 +211,10 @@ public final class AutoMinerGameTests {
         }
 
         BlockPos suspendedCoal = new BlockPos(9, 3, 7);
+        for (int x = 7; x <= 10; x++) {
+            helper.setBlock(new BlockPos(x, 1, 7), Blocks.STONE);
+            helper.setBlock(new BlockPos(x, 2, 7), Blocks.AIR);
+        }
         helper.setBlock(new BlockPos(9, 2, 7), Blocks.AIR);
         helper.setBlock(suspendedCoal, Blocks.COAL_ORE);
 
@@ -228,6 +232,51 @@ public final class AutoMinerGameTests {
             }
             if (countItem(maid, Items.COAL) < 1) {
                 helper.fail("Expected suspended coal in the maid backpack");
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "game_test", timeoutTicks = 280)
+    public static void minesOreWithTwoAirBlocksBelow(GameTestHelper helper) {
+        var task = TaskManager.findTask(AutoMiningTask.UID).orElse(null);
+        if (task == null) {
+            helper.fail("Auto-mining task was not registered with Touhou Little Maid");
+            return;
+        }
+
+        BlockPos suspendedCoal = new BlockPos(9, 4, 7);
+        for (int x = 7; x <= 10; x++) {
+            helper.setBlock(new BlockPos(x, 1, 7), Blocks.STONE);
+            helper.setBlock(new BlockPos(x, 2, 7), Blocks.AIR);
+            helper.setBlock(new BlockPos(x, 3, 7), Blocks.AIR);
+        }
+        helper.setBlock(suspendedCoal, Blocks.COAL_ORE);
+
+        EntityMaid maid = helper.spawn(InitEntities.MAID.get(), MAID_POS);
+        maid.setItemSlot(EquipmentSlot.MAINHAND, Items.STONE_PICKAXE.getDefaultInstance());
+        maid.setSchedule(MaidSchedule.ALL);
+        maid.getSchedulePos().setHomeModeEnable(maid, maid.blockPosition());
+        maid.setHomeModeEnable(true);
+        maid.setTask(task);
+
+        helper.runAfterDelay(220, () -> {
+            if (!helper.getBlockState(suspendedCoal).isAir()) {
+                helper.fail("The maid ignored ore with two air blocks below it"
+                        + "; maid=" + maid.blockPosition()
+                        + ", ore=" + helper.absolutePos(suspendedCoal)
+                        + ", state=" + helper.getBlockState(suspendedCoal)
+                        + ", oreTag=" + helper.getBlockState(suspendedCoal)
+                        .is(net.neoforged.neoforge.common.Tags.Blocks.ORES)
+                        + ", home=" + maid.getRestrictCenter()
+                        + ", radius=" + maid.getRestrictRadius()
+                        + ", target=" + maid.getBrain().getMemory(InitEntities.TARGET_POS.get())
+                        + ", walk=" + maid.getBrain().getMemory(MemoryModuleType.WALK_TARGET));
+                return;
+            }
+            if (countItem(maid, Items.COAL) < 1) {
+                helper.fail("Expected high suspended coal in the maid backpack");
                 return;
             }
             helper.succeed();
