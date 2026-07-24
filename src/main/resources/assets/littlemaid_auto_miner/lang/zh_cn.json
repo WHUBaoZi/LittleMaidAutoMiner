@@ -1,0 +1,5 @@
+{
+  "task.littlemaid_auto_miner.auto_mining": "自动挖矿",
+  "task.littlemaid_auto_miner.auto_mining.desc": "手持镐，在工作范围内寻找并连锁采集矿石",
+  "task.littlemaid_auto_miner.auto_mining.condition.has_pickaxe": "主手持有可用的镐"
+}

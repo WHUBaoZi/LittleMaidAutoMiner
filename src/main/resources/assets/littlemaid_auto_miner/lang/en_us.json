@@ -1,0 +1,5 @@
+{
+  "task.littlemaid_auto_miner.auto_mining": "Auto Mining",
+  "task.littlemaid_auto_miner.auto_mining.desc": "Finds and vein-mines ores inside the maid's work area while holding a pickaxe",
+  "task.littlemaid_auto_miner.auto_mining.condition.has_pickaxe": "Has a usable pickaxe in the main hand"
+}
