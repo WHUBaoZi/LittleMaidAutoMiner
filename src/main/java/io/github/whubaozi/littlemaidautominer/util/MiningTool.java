@@ -1,6 +1,6 @@
-package io.github.xiaozhaoz1.littlemaidautominer.util;
+package io.github.whubaozi.littlemaidautominer.util;
 
-import io.github.xiaozhaoz1.littlemaidautominer.config.AutoMinerConfig;
+import io.github.whubaozi.littlemaidautominer.config.AutoMinerConfig;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.ItemAbilities;

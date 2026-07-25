@@ -1,12 +1,12 @@
-package io.github.xiaozhaoz1.littlemaidautominer.task;
+package io.github.whubaozi.littlemaidautominer.task;
 
 import com.github.tartaricacid.touhoulittlemaid.api.task.IMaidTask;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.mojang.datafixers.util.Pair;
-import io.github.xiaozhaoz1.littlemaidautominer.LittleMaidAutoMiner;
-import io.github.xiaozhaoz1.littlemaidautominer.ai.FindOreBehavior;
-import io.github.xiaozhaoz1.littlemaidautominer.ai.MineOreBehavior;
-import io.github.xiaozhaoz1.littlemaidautominer.util.MiningTool;
+import io.github.whubaozi.littlemaidautominer.LittleMaidAutoMiner;
+import io.github.whubaozi.littlemaidautominer.ai.FindOreBehavior;
+import io.github.whubaozi.littlemaidautominer.ai.MineOreBehavior;
+import io.github.whubaozi.littlemaidautominer.util.MiningTool;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;

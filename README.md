@@ -1,7 +1,12 @@
 # Little Maid Auto Miner
 
-参考自：https://github.com/xiaozhaoz1/LMA-Releases，Codex完成代码构建。
 Touhou Little Maid 附属模组，添加“自动挖矿”工作任务。
+
+作者与维护者：**WHUBaoZi**
+
+本项目的女仆任务接入思路参考了
+[LittleMaidMoreAction](https://github.com/xiaozhaoz1/LMA-Releases)，
+自动挖矿、寻路、目标选择、挖掘与测试代码由本项目独立实现。
 
 ## 功能
 

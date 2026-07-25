@@ -1,11 +1,11 @@
-package io.github.xiaozhaoz1.littlemaidautominer.gametest;
+package io.github.whubaozi.littlemaidautominer.gametest;
 
 import com.github.tartaricacid.touhoulittlemaid.entity.ai.brain.MaidSchedule;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.entity.task.TaskManager;
 import com.github.tartaricacid.touhoulittlemaid.init.InitEntities;
-import io.github.xiaozhaoz1.littlemaidautominer.LittleMaidAutoMiner;
-import io.github.xiaozhaoz1.littlemaidautominer.task.AutoMiningTask;
+import io.github.whubaozi.littlemaidautominer.LittleMaidAutoMiner;
+import io.github.whubaozi.littlemaidautominer.task.AutoMiningTask;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -318,6 +318,96 @@ public final class AutoMinerGameTests {
             }
             if (countItem(maid, Items.COAL) < 1) {
                 helper.fail("Expected three-block-high coal in the maid backpack");
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "game_test", timeoutTicks = 240)
+    public static void doesNotMineOreThroughSolidBlocks(GameTestHelper helper) {
+        var task = TaskManager.findTask(AutoMiningTask.UID).orElse(null);
+        if (task == null) {
+            helper.fail("Auto-mining task was not registered with Touhou Little Maid");
+            return;
+        }
+
+        BlockPos enclosedCoal = new BlockPos(9, 2, 7);
+        helper.setBlock(enclosedCoal, Blocks.COAL_ORE);
+        helper.setBlock(enclosedCoal.west(), Blocks.STONE);
+        helper.setBlock(enclosedCoal.east(), Blocks.STONE);
+        helper.setBlock(enclosedCoal.north(), Blocks.STONE);
+        helper.setBlock(enclosedCoal.south(), Blocks.STONE);
+        helper.setBlock(enclosedCoal.below(), Blocks.STONE);
+        helper.setBlock(enclosedCoal.above(), Blocks.STONE);
+
+        EntityMaid maid = helper.spawn(InitEntities.MAID.get(), MAID_POS);
+        maid.setItemSlot(EquipmentSlot.MAINHAND, Items.STONE_PICKAXE.getDefaultInstance());
+        maid.setSchedule(MaidSchedule.ALL);
+        maid.getSchedulePos().setHomeModeEnable(maid, maid.blockPosition());
+        maid.setHomeModeEnable(true);
+        maid.setTask(task);
+
+        // Also inject the hidden ore as a stale target to verify the final
+        // breaking stage does not trust target memory without checking sight.
+        maid.getBrain().setMemory(
+                InitEntities.TARGET_POS.get(), new BlockPosTracker(enclosedCoal));
+
+        helper.runAfterDelay(180, () -> {
+            if (!helper.getBlockState(enclosedCoal).is(Blocks.COAL_ORE)) {
+                helper.fail("The maid mined a fully enclosed ore through solid blocks");
+                return;
+            }
+            if (countItem(maid, Items.COAL) > 0) {
+                helper.fail("The maid received drops from an enclosed ore");
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "game_test", timeoutTicks = 300)
+    public static void findsExposedOreAroundReachableCorner(GameTestHelper helper) {
+        var task = TaskManager.findTask(AutoMiningTask.UID).orElse(null);
+        if (task == null) {
+            helper.fail("Auto-mining task was not registered with Touhou Little Maid");
+            return;
+        }
+
+        BlockPos cornerCoal = new BlockPos(10, 2, 9);
+
+        // An L-shaped stone wall blocks every direct ray from the maid to the
+        // ore, while the open floor lets her navigate around its end.
+        for (int x = 7; x <= 10; x++) {
+            for (int z = 7; z <= 10; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+                helper.setBlock(new BlockPos(x, 2, z), Blocks.AIR);
+                helper.setBlock(new BlockPos(x, 3, z), Blocks.AIR);
+            }
+        }
+        helper.setBlock(new BlockPos(9, 2, 7), Blocks.STONE);
+        helper.setBlock(new BlockPos(9, 3, 7), Blocks.STONE);
+        helper.setBlock(new BlockPos(9, 2, 8), Blocks.STONE);
+        helper.setBlock(new BlockPos(9, 3, 8), Blocks.STONE);
+        helper.setBlock(cornerCoal, Blocks.COAL_ORE);
+
+        EntityMaid maid = helper.spawn(InitEntities.MAID.get(), MAID_POS);
+        maid.setItemSlot(EquipmentSlot.MAINHAND, Items.STONE_PICKAXE.getDefaultInstance());
+        maid.setSchedule(MaidSchedule.ALL);
+        maid.getSchedulePos().setHomeModeEnable(maid, maid.blockPosition());
+        maid.setHomeModeEnable(true);
+        maid.setTask(task);
+
+        helper.runAfterDelay(240, () -> {
+            if (!helper.getBlockState(cornerCoal).isAir()) {
+                helper.fail("The maid did not navigate around a reachable corner to exposed ore"
+                        + "; maid=" + maid.blockPosition()
+                        + ", target=" + maid.getBrain().getMemory(InitEntities.TARGET_POS.get())
+                        + ", walk=" + maid.getBrain().getMemory(MemoryModuleType.WALK_TARGET));
+                return;
+            }
+            if (countItem(maid, Items.COAL) < 1) {
+                helper.fail("Expected coal mined from around the reachable corner");
                 return;
             }
             helper.succeed();

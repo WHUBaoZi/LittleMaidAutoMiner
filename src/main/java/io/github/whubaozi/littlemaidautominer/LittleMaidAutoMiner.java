@@ -1,6 +1,6 @@
-package io.github.xiaozhaoz1.littlemaidautominer;
+package io.github.whubaozi.littlemaidautominer;
 
-import io.github.xiaozhaoz1.littlemaidautominer.config.AutoMinerConfig;
+import io.github.whubaozi.littlemaidautominer.config.AutoMinerConfig;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;

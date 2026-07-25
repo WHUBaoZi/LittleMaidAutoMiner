@@ -1,12 +1,13 @@
-package io.github.xiaozhaoz1.littlemaidautominer.ai;
+package io.github.whubaozi.littlemaidautominer.ai;
 
 import com.github.tartaricacid.touhoulittlemaid.entity.ai.brain.task.MaidCheckRateTask;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.MaidPathFindingBFS;
 import com.github.tartaricacid.touhoulittlemaid.init.InitEntities;
 import com.google.common.collect.ImmutableMap;
-import io.github.xiaozhaoz1.littlemaidautominer.config.AutoMinerConfig;
-import io.github.xiaozhaoz1.littlemaidautominer.util.MiningTool;
+import io.github.whubaozi.littlemaidautominer.config.AutoMinerConfig;
+import io.github.whubaozi.littlemaidautominer.util.MiningTool;
+import io.github.whubaozi.littlemaidautominer.util.MiningVisibility;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -142,6 +143,10 @@ public final class FindOreBehavior extends MaidCheckRateTask {
             BlockPos standPos = orePos.offset(offset);
             if (canStandAt(level, maid, standPos)
                     && ownerAllowsWorkAt(maid, standPos)
+                    // The ore may be around a cave corner, but it must be
+                    // visible from a grounded position the maid can actually
+                    // navigate to. Fully enclosed ores have no such position.
+                    && MiningVisibility.canSeeFromStandPosition(level, maid, standPos, orePos)
                     && reachable.canPathReach(standPos)) {
                 return new SearchResult(orePos.immutable(), standPos.immutable());
             }

@@ -1,10 +1,11 @@
-package io.github.xiaozhaoz1.littlemaidautominer.ai;
+package io.github.whubaozi.littlemaidautominer.ai;
 
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.init.InitEntities;
 import com.google.common.collect.ImmutableMap;
-import io.github.xiaozhaoz1.littlemaidautominer.config.AutoMinerConfig;
-import io.github.xiaozhaoz1.littlemaidautominer.util.MiningTool;
+import io.github.whubaozi.littlemaidautominer.config.AutoMinerConfig;
+import io.github.whubaozi.littlemaidautominer.util.MiningTool;
+import io.github.whubaozi.littlemaidautominer.util.MiningVisibility;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -64,7 +65,8 @@ public final class MineOreBehavior extends Behavior<EntityMaid> {
 
         Vec3 targetPosition = target.currentPosition();
         double miningReach = AutoMinerConfig.MINING_REACH.get();
-        if (maid.distanceToSqr(targetPosition) <= miningReach * miningReach) {
+        if (maid.distanceToSqr(targetPosition) <= miningReach * miningReach
+                && MiningVisibility.canSeeFromCurrentPosition(level, maid, pos)) {
             // Reaching the mining sphere is sufficient. The first block is
             // mined immediately in start(), before TLM's movement cleanup can
             // discard the shared target memory.
@@ -130,10 +132,13 @@ public final class MineOreBehavior extends Behavior<EntityMaid> {
     private boolean mineOne(ServerLevel level, EntityMaid maid, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         ItemStack tool = maid.getMainHandItem();
+        double miningReach = AutoMinerConfig.MINING_REACH.get();
         if (state.isAir()
                 || state.getBlock() != veinBlock
                 || !state.is(Tags.Blocks.ORES)
                 || !workAreaAllows(maid, pos)
+                || maid.distanceToSqr(Vec3.atCenterOf(pos)) > miningReach * miningReach
+                || !MiningVisibility.canSeeFromCurrentPosition(level, maid, pos)
                 || !MiningTool.canHarvest(tool, state)
                 || !maid.canDestroyBlock(pos)) {
             return false;

@@ -1,10 +1,10 @@
-package io.github.xiaozhaoz1.littlemaidautominer.compat;
+package io.github.whubaozi.littlemaidautominer.compat;
 
 import com.github.tartaricacid.touhoulittlemaid.api.ILittleMaid;
 import com.github.tartaricacid.touhoulittlemaid.api.LittleMaidExtension;
 import com.github.tartaricacid.touhoulittlemaid.entity.task.TaskManager;
-import io.github.xiaozhaoz1.littlemaidautominer.LittleMaidAutoMiner;
-import io.github.xiaozhaoz1.littlemaidautominer.task.AutoMiningTask;
+import io.github.whubaozi.littlemaidautominer.LittleMaidAutoMiner;
+import io.github.whubaozi.littlemaidautominer.task.AutoMiningTask;
 
 @LittleMaidExtension
 public final class AutoMinerExtension implements ILittleMaid {

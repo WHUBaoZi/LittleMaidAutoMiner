@@ -1,4 +1,4 @@
-package io.github.xiaozhaoz1.littlemaidautominer.config;
+package io.github.whubaozi.littlemaidautominer.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
