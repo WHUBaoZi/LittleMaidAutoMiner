@@ -2,11 +2,7 @@
 
 Touhou Little Maid 附属模组，添加“自动挖矿”工作任务。
 
-作者与维护者：**WHUBaoZi**
-
-本项目的女仆任务接入思路参考了
-[LittleMaidMoreAction](https://github.com/xiaozhaoz1/LMA-Releases)，
-自动挖矿、寻路、目标选择、挖掘与测试代码由本项目独立实现。
+自动挖矿
 
 ## 功能
 
@@ -18,7 +14,6 @@ Touhou Little Maid 附属模组，添加“自动挖矿”工作任务。
 - 使用镐参与战利品计算，矿物优先进入女仆背包，背包装不下时掉落在世界中
 - 尊重方块破坏权限、女仆工作范围和工具挖掘等级
 - 保留指定耐久，避免自动挖坏镐
-- 不依赖 Create、Cloth Config 或 LittleMaidMoreAction
 
 ## 版本
 
